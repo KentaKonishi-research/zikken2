@@ -12,8 +12,7 @@ st.set_page_config(
 )
 
 SPREADSHEET_URL = (
-    "https://docs.google.com/spreadsheets/d/171d1p0EH9WhiE3iBMK5MzFVz1wqoG7Mx6XPYmbmg16E/edit?gid=0#gid=0
-"
+    "https://docs.google.com/spreadsheets/d/171d1p0EH9WhiE3iBMK5MzFVz1wqoG7Mx6XPYmbmg16E/edit?gid=0#gid=0"
 )
 COLUMNS = ["user_id", "gender", "age", "video_name", "rating", "timestamp"]
 
