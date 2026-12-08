@@ -1,5 +1,6 @@
 import datetime
 import random
+import time
 import pandas as pd
 import streamlit as st
 from streamlit_gsheets import GSheetsConnection
@@ -12,7 +13,7 @@ st.set_page_config(
 )
 
 SPREADSHEET_URL = (
-    "https://docs.google.com/spreadsheets/d/171d1p0EH9WhiE3iBMK5MzFVz1wqoG7Mx6XPYmbmg16E/edit?gid=0#gid=0"
+    "https://docs.google.com/spreadsheets/d/171d1p0EH9WhiE3iBMK5MzFVz1wqoG7Mx6XPYmbmg16E/edit?usp=sharing"
 )
 COLUMNS = ["user_id", "gender", "age", "video_name", "rating", "timestamp"]
 
@@ -20,32 +21,77 @@ COLUMNS = ["user_id", "gender", "age", "video_name", "rating", "timestamp"]
 conn = st.connection("gsheets", type=GSheetsConnection)
 
 
+def _normalize_df(df: pd.DataFrame | None) -> pd.DataFrame:
+    """スプレッドシートのDataFrameを想定列構成に整える"""
+    if df is None or df.empty:
+        return pd.DataFrame(columns=COLUMNS)
+    normalized = df.copy()
+    for col in COLUMNS:
+        if col not in normalized.columns:
+            normalized[col] = pd.Series(dtype="object")
+    return normalized[COLUMNS]
+
+
+def _is_rate_limit_error(err: Exception) -> bool:
+    """APIレート制限（429）エラーかどうかを判定する"""
+    msg = str(err)
+    return "429" in msg or "RATE_LIMIT_EXHAUSTED" in msg or "Quota exceeded" in msg
+
+
+def _load_sheet_with_retry(max_retries: int = 3) -> pd.DataFrame:
+    """リトライ付きでスプレッドシートを読み込む"""
+    for attempt in range(max_retries):
+        try:
+            df = conn.read(spreadsheet=SPREADSHEET_URL, ttl=0)
+            return _normalize_df(df)
+        except Exception as e:
+            if _is_rate_limit_error(e) and attempt < max_retries - 1:
+                time.sleep(2 * (attempt + 1))
+                continue
+            raise
+
+
 def save_to_gsheets(data_dict: dict) -> bool:
-    """指定したGoogleスプレッドシートへ1行追記する"""
+    """1件分の回答をスプレッドシートへ保存する（読み取り削減＋リトライ対応）"""
     with st.status("回答を保存しています...", expanded=False) as status:
         try:
-            existing_df = conn.read(spreadsheet=SPREADSHEET_URL, ttl=0)
-            if existing_df is None or existing_df.empty:
-                base_df = pd.DataFrame(columns=COLUMNS)
-            else:
-                base_df = existing_df.copy()
-                for col in COLUMNS:
-                    if col not in base_df.columns:
-                        base_df[col] = pd.Series(dtype="object")
-                base_df = base_df[COLUMNS]
+            if "sheet_df" not in st.session_state:
+                st.session_state.sheet_df = _load_sheet_with_retry()
 
             new_row = pd.DataFrame([{col: data_dict.get(col) for col in COLUMNS}])
-            updated_df = pd.concat([base_df, new_row], ignore_index=True)
-            conn.update(spreadsheet=SPREADSHEET_URL, data=updated_df)
-            status.update(label="✅ 保存しました", state="complete", expanded=False)
-            return True
+            candidate_df = pd.concat(
+                [st.session_state.sheet_df, new_row], ignore_index=True
+            )
+
+            max_retries = 3
+            for attempt in range(max_retries):
+                try:
+                    conn.update(spreadsheet=SPREADSHEET_URL, data=candidate_df)
+                    st.session_state.sheet_df = candidate_df
+                    status.update(label="✅ 保存しました", state="complete", expanded=False)
+                    return True
+                except Exception as e:
+                    if _is_rate_limit_error(e) and attempt < max_retries - 1:
+                        wait_sec = 2 * (attempt + 1)
+                        status.update(
+                            label=f"⏳ アクセス集中中のため {wait_sec} 秒後に再試行します...",
+                            state="running",
+                            expanded=False,
+                        )
+                        time.sleep(wait_sec)
+                        continue
+                    raise
+
         except Exception as e:
+            # 次回保存時に最新シートを再読み込みできるようキャッシュをリセット
+            if "sheet_df" in st.session_state:
+                del st.session_state["sheet_df"]
             status.update(label="❌ 保存に失敗しました", state="error", expanded=True)
             st.error(f"エラー詳細: {e}")
             return False
 
 
-# --- 2. 動画データの設定（全48本） ---
+# --- 2. 動画データの設定 ---
 VIDEO_DATA = [
     {"name": "C001 002 ①", "url": "https://youtu.be/9fimjgV6YG4"},
     {"name": "K001 004 ①", "url": "https://youtu.be/PapNtGxDVDo"},
@@ -147,7 +193,7 @@ elif st.session_state.page == "experiment":
     idx = st.session_state.current_idx
     current = st.session_state.video_order[idx]
 
-    st.progress((idx) / total_len, text=f"進捗: {idx} / {total_len} 完了")
+    st.progress(idx / total_len, text=f"進捗: {idx} / {total_len} 完了")
     st.title(f"気まずさの評価 ({idx + 1} / {total_len})")
 
     st.markdown(
