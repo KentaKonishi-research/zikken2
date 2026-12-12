@@ -83,7 +83,6 @@ def save_to_gsheets(data_dict: dict) -> bool:
                     raise
 
         except Exception as e:
-            # 次回保存時に最新シートを再読み込みできるようキャッシュをリセット
             if "sheet_df" in st.session_state:
                 del st.session_state["sheet_df"]
             status.update(label="❌ 保存に失敗しました", state="error", expanded=True)
@@ -91,57 +90,57 @@ def save_to_gsheets(data_dict: dict) -> bool:
             return False
 
 
-# --- 2. 動画データの設定 ---
+# --- 2. 動画データの設定（全49本） ---
 VIDEO_DATA = [
-    {"name": "C001 002 ①", "url": "https://youtu.be/9fimjgV6YG4"},
-    {"name": "K001 004 ①", "url": "https://youtu.be/PapNtGxDVDo"},
-    {"name": "K001 004 ②", "url": "https://youtu.be/Gn5dueco4cE"},
-    {"name": "K001 004 ③", "url": "https://youtu.be/Be6YvUMwDDI"},
-    {"name": "K002 016 ①", "url": "https://youtu.be/gwLIpi58xvw"},
-    {"name": "K002 016 ②", "url": "https://youtu.be/eTQZvnNd2TU"},
-    {"name": "K002 016 ③", "url": "https://youtu.be/DqpMWpDyMSc"},
-    {"name": "K002 016 ④", "url": "https://youtu.be/Op_0PsIWGl4"},
-    {"name": "K009 007 ①", "url": "https://youtu.be/lD9fjXvlmxo"},
-    {"name": "K009 007 ②", "url": "https://youtu.be/zBrUSmwaIsE"},
-    {"name": "K009 007 ③", "url": "https://youtu.be/1Z08N8YPdRg"},
-    {"name": "K009 007 ④", "url": "https://youtu.be/fWWj7Ny01H0"},
-    {"name": "K009 007 ⑤", "url": "https://youtu.be/UIfmWhfoc7Q"},
-    {"name": "K010 006 ①", "url": "https://youtu.be/C4ZNk8g_dK4"},
-    {"name": "K010 006 ②", "url": "https://youtu.be/vvLSTZO-LyY"},
-    {"name": "K010 006 ③", "url": "https://youtu.be/XbPTk2rU1xI"},
-    {"name": "K010 006 ④", "url": "https://youtu.be/SSbEBOtBwGE"},
-    {"name": "K010 013b ①", "url": "https://youtu.be/clDJArf80qA"},
-    {"name": "K010 013b ②", "url": "https://youtu.be/WIcOun2IKfI"},
-    {"name": "K010 013b ③", "url": "https://youtu.be/9KQBfQodfZw"},
-    {"name": "K010 013b ④", "url": "https://youtu.be/asQSeLFa7S4"},
-    {"name": "K012 002d ①", "url": "https://youtu.be/DDY--Z4zcKo"},
-    {"name": "T008 022c ①", "url": "https://youtu.be/QIQmil4nN1Y"},
-    {"name": "T008 022c ②", "url": "https://youtu.be/qxSiWdY7fm0"},
-    {"name": "T008 022c ③", "url": "https://youtu.be/ft5nbrkVABc"},
-    {"name": "T008 022c ④", "url": "https://youtu.be/nTHYWEaSZgo"},
-    {"name": "T008 022c ⑤", "url": "https://youtu.be/hVB6CE_iaMY"},
-    {"name": "T008 022c ⑥", "url": "https://youtu.be/S0ntR0wR6rQ"},
-    {"name": "T010 013 ①", "url": "https://youtu.be/anp6ynx6R1U"},
-    {"name": "T010 013 ②", "url": "https://youtu.be/m1t8qsIOMx0"},
-    {"name": "T010 013 ③", "url": "https://youtu.be/KGYSjv5nlr0"},
-    {"name": "T022 005 ①", "url": "https://youtu.be/Cge5ArV72X4"},
-    {"name": "T022 005 ②", "url": "https://youtu.be/ohcojZjLe-c"},
-    {"name": "T022 005 ③", "url": "https://youtu.be/jx9C7BuXlAI"},
-    {"name": "T022 005 ④", "url": "https://youtu.be/AgMZ_Oaf4gM"},
-    {"name": "T022 005 ⑤", "url": "https://youtu.be/YBPrkMqdBb8"},
-    {"name": "T022 005 ⑥", "url": "https://youtu.be/2C11M901gMY"},
-    {"name": "T022 005 ⑦", "url": "https://youtu.be/wjNAQW4PAYs"},
-    {"name": "T022 005 ⑧", "url": "https://youtu.be/LpUb170tyWk"},
-    {"name": "T022 012 ①", "url": "https://youtu.be/M1bS-JtvcBs"},
-    {"name": "T022 012 ②", "url": "https://youtu.be/G9mZko1XRfQ"},
-    {"name": "T022 012 ③", "url": "https://youtu.be/CZv_Rk5f8s8"},
-    {"name": "T022 012 ④", "url": "https://youtu.be/sfY7kh8Exag"},
-    {"name": "T022 012 ⑤", "url": "https://youtu.be/Tdcl8peCQOE"},
-    {"name": "T022 012 ⑥", "url": "https://youtu.be/OJrZ14nwZmg"},
-    {"name": "T022 012 ⑦", "url": "https://youtu.be/kAf6B_FNsvQ"},
-    {"name": "T023 007 ①", "url": "https://youtu.be/W5EYInBcRao"},
-    {"name": "T023 007 ②", "url": "https://youtu.be/r1PK5HC_hE8"},
-    {"name": "T023 007 ③", "url": "https://youtu.be/saYNplngVUM"},
+    {"name": "C001 002 ①", "url": "https://youtu.be/y2VRC8gJo38"},
+    {"name": "K001 004 ①", "url": "https://youtu.be/HFBuwWwQb0Y"},
+    {"name": "K001 004 ②", "url": "https://youtu.be/tS-TAjMZ7vo"},
+    {"name": "K001 004 ③", "url": "https://youtu.be/EGygwRyOj1Q"},
+    {"name": "K002 016 ①", "url": "https://youtu.be/UY5fiBb_9AE"},
+    {"name": "K002 016 ②", "url": "https://youtu.be/eC3DwAP-5CM"},
+    {"name": "K002 016 ③", "url": "https://youtu.be/2-GZc6JzNVs"},
+    {"name": "K002 016 ④", "url": "https://youtu.be/Gz7Q9BtysmM"},
+    {"name": "K009 007 ①", "url": "https://youtu.be/sw-a3f0ZbAg"},
+    {"name": "K009 007 ②", "url": "https://youtu.be/fzTUndfKkqw"},
+    {"name": "K009 007 ③", "url": "https://youtu.be/1ZRfZ2Zrvts"},
+    {"name": "K009 007 ④", "url": "https://youtu.be/jsfHZMRYhdI"},
+    {"name": "K009 007 ⑤", "url": "https://youtu.be/5v3AbeVeZJg"},
+    {"name": "K010 006 ①", "url": "https://youtu.be/CmAwCMHEz3s"},
+    {"name": "K010 006 ②", "url": "https://youtu.be/qpJCpKUPJwk"},
+    {"name": "K010 006 ③", "url": "https://youtu.be/kIHbMLU0D9k"},
+    {"name": "K010 006 ④", "url": "https://youtu.be/pNmWVxHAFGc"},
+    {"name": "K010 013b ①", "url": "https://youtu.be/O-9qoklU82s"},
+    {"name": "K010 013b ②", "url": "https://youtu.be/MnAdWhi95so"},
+    {"name": "K010 013b ③", "url": "https://youtu.be/Q08Yw6L7jXc"},
+    {"name": "K010 013b ④", "url": "https://youtu.be/GcOD0qoZpIc"},
+    {"name": "K012 002d ①", "url": "https://youtu.be/25qOEgw3v74"},
+    {"name": "T008 022c ①", "url": "https://youtu.be/amlMM_fGvNU"},
+    {"name": "T008 022c ②", "url": "https://youtu.be/RiPjvXuC-eA"},
+    {"name": "T008 022c ③", "url": "https://youtu.be/3IPKlAHvHYQ"},
+    {"name": "T008 022c ④", "url": "https://youtu.be/hmkhpJ8DrcI"},
+    {"name": "T008 022c ⑤", "url": "https://youtu.be/3ggphKAkPeY"},
+    {"name": "T008 022c ⑥", "url": "https://youtu.be/nYyoFP-IXis"},
+    {"name": "T010 013 ①", "url": "https://youtu.be/hE8uOgCzKcM"},
+    {"name": "T010 013 ②", "url": "https://youtu.be/YWFkyNWlSdE"},
+    {"name": "T010 013 ③", "url": "https://youtu.be/Ys0LhkccmQU"},
+    {"name": "T022 005 ①", "url": "https://youtu.be/yq1fAiKrcU0"},
+    {"name": "T022 005 ②", "url": "https://youtu.be/4zPpBuuXBOs"},
+    {"name": "T022 005 ③", "url": "https://youtu.be/ZfXxL0IUeWc"},
+    {"name": "T022 005 ④", "url": "https://youtu.be/x7zNq2VyjWY"},
+    {"name": "T022 005 ⑤", "url": "https://youtu.be/KJ-E3_N1JzM"},
+    {"name": "T022 005 ⑥", "url": "https://youtu.be/B-rVIB7FYm8"},
+    {"name": "T022 005 ⑦", "url": "https://youtu.be/04TO5uag5ls"},
+    {"name": "T022 005 ⑧", "url": "https://youtu.be/cHhCz8q7Hu4"},
+    {"name": "T022 012 ①", "url": "https://youtu.be/0dZlshti6n0"},
+    {"name": "T022 012 ②", "url": "https://youtu.be/UT0v7NIau_4"},
+    {"name": "T022 012 ③", "url": "https://youtu.be/Bq82toDoqGE"},
+    {"name": "T022 012 ④", "url": "https://youtu.be/tEP0NkwAqiI"},
+    {"name": "T022 012 ⑤", "url": "https://youtu.be/7GrALHx9oF0"},
+    {"name": "T022 012 ⑥", "url": "https://youtu.be/F58hdKrzQNk"},
+    {"name": "T022 012 ⑦", "url": "https://youtu.be/TRQ4mW5e7K8"},
+    {"name": "T023 007 ①", "url": "https://youtu.be/z-55_UUALkA"},
+    {"name": "T023 007 ②", "url": "https://youtu.be/qu6o0Hif1RE"},
+    {"name": "T023 007 ③", "url": "https://youtu.be/8cg5MwfGqT4"},
 ]
 
 
@@ -167,7 +166,7 @@ if st.session_state.page == "consent":
     st.info(
         "本調査に協力しないことによる不利益は一切ございません。"
         "収集された回答は研究目的以外には使用しません。\n\n"
-        "文学部人文学科行動科学コース認知情報科学専修傳研究室4年 小西健太"
+        "文学部人文学科行動科学コース認知情報科学専修傳研究室３年 小西健太"
     )
     st.warning("動画の視聴は1回までとしてください。")
     if st.button("同意して次へ", type="primary"):
